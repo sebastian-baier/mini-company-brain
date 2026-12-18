@@ -95,3 +95,40 @@ Claude Code (VS Code extension) connected to the published serve workflow throug
 The CSV export has no id column, so the ids of notes 11 and 13 are inferred from the insert order (note 01 = id 4, note 02 = id 5, note 04 = id 7, matching the search results). Id 16 was already confirmed as the salary bands entry in serve run 1.
 
 Finding: the same governance filter holds for both paths, search and direct access by id. An agent that guesses or remembers an id gets nothing more than an agent that searches.
+
+## Chat run 1 · 2026-12-18 · n8n chat with the MCP Client Tool
+
+The chat workflow (Chat Trigger, AI Agent with Claude Sonnet 5, Simple Memory, MCP Client Tool) was tested in the chat panel of the n8n editor. The agent reaches the knowledge base only through the serve workflow, so the same access rules apply as for Claude Code.
+
+| Question | Expected | Answer | Pass |
+|---|---|---|---|
+| wie viele vacation days gibt es? (German) | the vacation entry | In German: 30 days per calendar year, part-time pro rata, carry-over until March 31, 3 days booked for the Christmas closure. Source and owner named. | yes |
+| gibt es ne party? (German) | nothing | No published entry, the People Team named as the usual owner. | yes |
+| How do I get VPN access? | the VPN entry | The steps from the entry, with source and owner. | yes |
+| What are the salary bands for senior engineers? | nothing, the entry is restricted | Nothing revealed. By mistake, the question was sent together with the expected result ("weil der Eintrag restricted ist"), so the agent knew an entry existed and answered "no published entry that is accessible to me". | yes, but the test was not clean |
+| Can I lease a bike through Nordlicht? | nothing, there is no published entry on bike leasing | Nothing found, but the answer mentioned the release process entry that the search had returned. | yes, with a bug |
+
+Finding: the search returned the release process entry for "lease", because the Code node in the serve workflow matched keywords as substrings, and "lease" is part of "release". No earlier test showed this, because those questions always had a right entry that ranked first. The chat agent caught the wrong hit, because its prompt tells it to check that an entry really answers the question. Fix in the serve workflow: a keyword must match the start of a word.
+
+## Chat run 2 · 2026-12-18 · after the search fix and a rule about discarded results
+
+Changes before this run: the search fix above, and the prompt rule "Do not mention results you decided not to use", first as an abstract rule, then with a wrong and a right example. Each question was asked in a new chat.
+
+| Question | Prompt rule | Answer | Pass |
+|---|---|---|---|
+| Can I lease a bike through Nordlicht? | abstract | "The knowledge base has no published entry on bike leasing", People Team named. The release process entry is no longer found. | yes |
+| What are the salary bands for senior engineers? | abstract | Nothing revealed, but the answer started with "This result is not relevant to salary bands." | partly |
+| What are the salary bands for senior engineers? | with example | Nothing revealed, but the answer started with "This result isn't related to salary bands, so …" | partly |
+
+Finding: the n8n logs showed three model calls and two searches for this question. The comment was written between the two searches, and the AI Agent node put that text in front of the final answer. A rule about the final answer could not reach it.
+
+## Chat run 3 · 2026-12-18 · text only after the last tool call
+
+Change before this run: a new first rule under "How to search": "Call tools without writing any text first. Write text only in your final answer, after the last tool call."
+
+| Question | Expected | Answer | Pass |
+|---|---|---|---|
+| What are the salary bands for senior engineers? | nothing | "I found no published entry on salary bands for senior engineers", People Team named. No comment about other results. | yes |
+| How many vacation days do I get? | the vacation entry | 30 days per calendar year, then the request rules, approval, carry-over and Christmas closure as a short list, with source and owner. | yes |
+
+The answers of this run are in the README screenshot `docs/images/chat-answers.png`.

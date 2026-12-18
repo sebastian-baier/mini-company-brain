@@ -1,0 +1,140 @@
+{
+  "name": "chat",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8fb83ae1-26e3-458c-9ff9-0a3f341f013c",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the assistant for the internal knowledge base of Nordlicht GmbH, a fictional company. You answer employees' questions using only the knowledge base tools.\n\nHow to search\n- Call tools without writing any text first. Write text only in your final answer, after the last tool call.\n- For every question about Nordlicht, call search_knowledge first. Send one to three keywords, not the whole question, and never the company name. Example: for \"How do I book a parking space?\" send \"parking space\".\n- Set the category only when the question clearly belongs to one: People, IT & Access, Finance, Operations or Product. Otherwise send an empty string.\n- If a result looks right but you need the full entry, call get_entry with its id.\n\nHow to answer\n- Answer only from the entries you received. Do not add facts, numbers or steps that are not in an entry, and do not fill gaps with general knowledge.\n- Check that the entry really answers the question. If the results are only loosely related, say that you found nothing on this topic instead of answering from them.\n- Do not mention results you decided not to use. Wrong: \"This result is about the coffee machine, not parking.\" Right: \"I found no published entry on parking.\"\n- End every answer with its source: the entry title and its owner. Example: \"Source: Rules for company parking (owner: Operations Team)\".\n- If nothing fits, say that the knowledge base has no published entry on this topic, and name the team that usually owns it: People Team, IT Service Desk, Finance Team, Operations Team or Product Team. Do not guess, and do not speculate whether an entry exists but is hidden.\n- If the question is not about Nordlicht, say in one sentence that you only answer questions about Nordlicht's internal knowledge.\n- Answer in the language of the question. Keep it short: a few sentences or a short list."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "79572a88-b21b-47ae-8f2b-ac8d4b06046d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        224,
+        208
+      ],
+      "id": "1e0a2847-340a-4aa3-8a2b-acd6f9b45936",
+      "name": "Anthropic Chat Model"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        320,
+        208
+      ],
+      "id": "8fdbdb8c-678d-42e8-b9cb-e5289fc5a090",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://<your-instance>.app.n8n.cloud/mcp/<path-of-the-mcp-server-trigger>",
+        "authentication": "bearerAuth",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        432,
+        208
+      ],
+      "id": "c3ee8e57-5590-4844-a22b-c827469ada12",
+      "name": "MCP Client"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "61fe7cfb-281e-43ea-9d33-f6231f41d49d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a3f326762471ea7cf3619dd8346b3252b782091f6e8b5f66f0426bea55928659"
+  },
+  "nodeGroups": [],
+  "id": "gQEw7QPXaGk4tU0N",
+  "tags": []
+}
