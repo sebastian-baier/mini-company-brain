@@ -1,0 +1,19 @@
+# Secrets. Only .env.example is committed.
+.env
+.env.*
+!.env.example
+
+# Personal Claude Code settings, never shared.
+.claude/settings.local.json
+
+# Local MCP config with the live n8n URL. Only .mcp.json.example is committed.
+.mcp.json
+
+# Dependencies and build output.
+node_modules/
+dist/
+
+# OS files.
+Thumbs.db
+desktop.ini
+.DS_Store

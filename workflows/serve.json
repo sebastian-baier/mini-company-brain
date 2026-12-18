@@ -1,0 +1,299 @@
+{
+  "name": "serve",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "action"
+            },
+            {
+              "name": "query"
+            },
+            {
+              "name": "category"
+            },
+            {
+              "name": "id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4a3f88f7-2539-453b-ac1a-2e3ddda65fa8",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "NOnG0Mqefjq3wZbJ",
+          "mode": "list",
+          "cachedResultName": "knowledge_entries",
+          "cachedResultUrl": "/projects/JbUUR8J3zk75yarK/datatables/NOnG0Mqefjq3wZbJ"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "published"
+            },
+            {
+              "keyName": "confidentiality",
+              "condition": "neq",
+              "keyValue": "restricted"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "5372cf65-138f-4b4d-b20e-5211ecfd99c0",
+      "name": "Get published entries",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// The tool call: action is \"search\" (search_knowledge) or \"get\" (get_entry)\nconst input = $('When Executed by Another Workflow').first().json;\nconst action = String(input.action ?? '').trim();\n\n// Governance, second line of defence: only published entries, never restricted ones.\n// The data table node filters the same way; this check still holds if someone changes that node.\nconst entries = $input.all()\n  .map((item) => item.json)\n  .filter((e) => e.id && e.status === 'published' && e.confidentiality !== 'restricted');\n\n// Only these fields leave n8n. author, department, source_note and review_reason stay internal.\nconst toResult = (e) => ({\n  id: e.id,\n  title: e.title,\n  category: e.category,\n  summary: e.summary,\n  tags: e.tags,\n  owner: e.owner,\n  review_date: e.review_date\n    ? DateTime.fromJSDate(new Date(e.review_date)).setZone('Europe/Berlin').toISODate()\n    : '',\n});\n\nif (action === 'get') {\n  const entry = entries.find((e) => Number(e.id) === Number(input.id));\n  return [{\n    json: entry\n      ? { found: true, entry: toResult(entry) }\n      : { found: false, message: `No published entry with id ${input.id}.` },\n  }];\n}\n\n// Search: match keywords against title, summary and tags\nconst stopWords = new Set([\n  'a', 'about', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'do', 'does', 'for', 'from',\n  'get', 'has', 'have', 'how', 'i', 'if', 'in', 'is', 'it', 'many', 'me', 'much', 'my', 'of', 'on',\n  'or', 'our', 'that', 'the', 'them', 'there', 'they', 'this', 'to', 'us', 'we', 'what', 'when',\n  'where', 'which', 'who', 'with', 'you', 'your',\n]);\nconst stem = (word) => (word.length > 4 && word.endsWith('s') ? word.slice(0, -1) : word);\nconst words = String(input.query ?? '')\n  .toLowerCase()\n  .split(/[^\\p{L}\\p{N}-]+/u)\n  .filter((word) => word && !stopWords.has(word))\n  .map(stem);\nconst category = String(input.category ?? '').trim().toLowerCase();\n\n// An entry must contain at least half of the keywords, so one common word is not enough.\nconst minHits = Math.ceil(words.length / 2);\n\nconst results = entries\n  .filter((e) => !category || String(e.category).toLowerCase() === category)\n  .map((e) => {\n    const text = `${e.title} ${e.summary} ${e.tags}`.toLowerCase();\n    return { e, hits: words.filter((word) => text.includes(word)).length };\n  })\n  .filter((r) => words.length > 0 && r.hits >= minHits)\n  .sort((a, b) => b.hits - a.hits)\n  .slice(0, 5)\n  .map((r) => toResult(r.e));\n\nreturn [{ json: { count: results.length, results } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "5dad6a7b-e971-4ddd-8693-2fada3d0e117",
+      "name": "Answer"
+    },
+    {
+      "parameters": {
+        "authentication": "bearerAuth",
+        "path": "replace-with-a-random-uuid",
+        "instructions": "Knowledge base of the fictional company Nordlicht GmbH. Use search_knowledge first, then get_entry for details. Only published, non-restricted entries are available."
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        -400,
+        -48
+      ],
+      "id": "4309fd91-47cf-4989-aa76-36f564b0b921",
+      "name": "MCP Server Trigger"
+    },
+    {
+      "parameters": {
+        "description": "Search the Nordlicht company brain, the internal knowledge base of the fictional company Nordlicht GmbH. Returns up to 5 published entries whose title, summary or tags contain the keywords. Send a few keywords, not a full sentence. Entries in review or restricted entries are never returned, so an empty result means the knowledge is not available to you.",
+        "workflowId": {
+          "__rl": true,
+          "value": "jeprDxihTeuIiiFC",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/jeprDxihTeuIiiFC",
+          "cachedResultName": "serve"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "=search",
+            "query": "={{ $fromAI('query', 'A few keywords to search for, for example: vacation request', 'string') }}",
+            "category": "={{ $fromAI('category', 'Optional. One of: People, IT & Access, Finance, Operations, Product. Use an empty string to search all categories.', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        160
+      ],
+      "id": "7378c0fe-9d05-4a0d-9bc4-1a68e8ccfe74",
+      "name": "search_knowledge"
+    },
+    {
+      "parameters": {
+        "description": "Get one entry of the Nordlicht company brain by its id, as returned by search_knowledge. Returns found: false if there is no published, non-restricted entry with this id.",
+        "workflowId": {
+          "__rl": true,
+          "value": "jeprDxihTeuIiiFC",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/jeprDxihTeuIiiFC",
+          "cachedResultName": "serve"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "get",
+            "id": "={{ $fromAI('id', 'The id of the entry, as returned by search_knowledge', 'number') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -304,
+        160
+      ],
+      "id": "34255bd5-2f9f-426e-bf49-2a2b11105c81",
+      "name": "get_entry"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get published entries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get published entries": {
+      "main": [
+        [
+          {
+            "node": "Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_knowledge": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_entry": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2eaca510-829f-42ea-9d5b-d6baea3cb93b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a3f326762471ea7cf3619dd8346b3252b782091f6e8b5f66f0426bea55928659"
+  },
+  "nodeGroups": [],
+  "id": "jeprDxihTeuIiiFC",
+  "tags": []
+}

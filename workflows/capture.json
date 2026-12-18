@@ -1,0 +1,369 @@
+{
+  "name": "capture",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Submit a note to the company brain",
+        "formDescription": "Write down one piece of knowledge. Please read the contributor guidelines first.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Note",
+              "fieldType": "textarea",
+              "fieldName": "note",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Author",
+              "fieldName": "author",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Department",
+              "fieldType": "dropdown",
+              "fieldName": "department",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "People"
+                  },
+                  {
+                    "option": "IT Service Desk"
+                  },
+                  {
+                    "option": "Finance"
+                  },
+                  {
+                    "option": "Operations"
+                  },
+                  {
+                    "option": "Product"
+                  },
+                  {
+                    "option": "Engineering"
+                  },
+                  {
+                    "option": "Sales"
+                  },
+                  {
+                    "option": "Support"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "82bfb985-566a-4e37-ab0e-bbabe0cd4a08",
+      "name": "On form submission"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.note }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "# Role\nYou are the knowledge editor of the Nordlicht company brain, the internal knowledge base of Nordlicht GmbH. Your one job: turn one raw note from an employee into a structured entry. People and AI agents rely on these entries, so being correct matters more than being complete.\n\n# Input\nYou get the text of one note, nothing else. Employees write these notes quickly: some are clean, some are messy or incomplete, and some are not knowledge at all. The note may be in English or German.\n\n# Never guess\n- Use only facts that are in the note. Do not add facts, numbers or rules from general knowledge.\n- If the note does not give a value for a text field, return an empty string \"\". Never write placeholders such as \"unknown\", \"unspecified\", \"n/a\", \"none\" or \"TBD\". The workflow checks for empty fields and sends those entries to a human; a placeholder would hide the gap.\n\n# Fields\n\n## title\n- At most 80 characters.\n- Say what the entry answers, as a statement, not as a question. Good: \"How to book a parking space\", \"Rules for using the company car\".\n- No dates, no names of people.\n\n## category\nChoose exactly one:\n- People: working at Nordlicht from the first day to the last: onboarding, offboarding, vacation and other leave, sick leave, working hours, remote work, training, benefits, salary and payslips.\n- IT & Access: digital tools and who may use them: accounts, permissions, access requests, passwords and multi-factor authentication, laptops and phones, software, VPN, security rules for devices and data.\n- Finance: money the company spends, pays back or receives: expense claims, travel cost reimbursement, the company card, purchase approvals, invoices, budgets.\n- Operations: how the company runs day to day: offices and facilities, building access and badges, meeting rooms, travel booking, suppliers, mail and shipping, safety and emergency procedures.\n- Product: what Nordlicht builds and sells (the Nordlicht Plan app): features, releases, roadmap, pricing, bug reporting, how customer issues reach the product team.\n\nWhen two categories seem to fit:\n1. Decide by what the reader wants to do, not by the words in the note.\n2. Money that an employee gets back, or that leaves the company, is Finance.\n3. Digital access is IT & Access. Physical access (keys, badges, doors) is Operations.\n\nIf no category fits, return \"\".\n\n## summary\n- At most 3 sentences, plain English.\n- State the knowledge itself: the rule, the numbers, the deadlines, who approves, where to go. Do not describe the note (\"This note explains ...\", \"A short message about ...\").\n- It must make sense without the original note.\n- No names of people and no personal data. Write \"a team member\" instead of a name, and leave out a person's health, salary or performance details.\n- If the note contains no usable knowledge, return \"\".\n\n## tags\n- At most 5, lowercase, words joined with hyphens (for example \"parking\", \"company-car\").\n- No duplicates and no category names.\n- Return an empty list if no useful tag exists.\n\n## owner\n- The team or role that keeps this knowledge correct, never a single person. A person named in the note (\"ask Anna\") is not an owner.\n- If the note names a responsible team, use it.\n- Otherwise use the typical owner of the category: People -> People Team, IT & Access -> IT Service Desk, Finance -> Finance Team, Operations -> Operations Team, Product -> Product Team.\n- If the category is empty and the note names no team, return \"\".\n\n## confidentiality\n- public: may be shared outside the company, for example office addresses, opening hours, public holidays, or when the note says it may go on the website.\n- internal: for all employees. This is the default.\n- restricted: only for the owning team. Use it for salaries, personal data, security details and legal matters.\n- A note that links a named employee to private information (health, salary, performance) is always restricted.\n- When in doubt, choose the higher level.\n\n# Review check\nCheck the note as written against these rules:\n\n- R2 - gaps or uncertainty: the note uses placeholders instead of facts (\"X\", \"TBD\", \"???\"), or the author says they are unsure (\"I think\", \"not sure\", \"ask someone\"). Example: \"Parking costs X euros a month, I think.\"\n- R3 - unclear options: the note offers several ways to do something without saying which one is valid. Example: \"Order monitors through the IT shop or with the purchase form.\"\n- R4 - two topics: the note has two main topics from different categories, so it would need two entries. A side remark does not count: a note about the company car that says in one sentence that fuel receipts go to Finance has one topic. Example of two topics: \"How to get a company phone, and how to claim your private phone bill as an expense.\"\n- R5 - not lasting knowledge: a question, a request, an event, a reminder, or a temporary situation that will not be true in six months. Examples: \"Can we get standing desks?\", \"The coffee machine on floor 2 is broken until Monday.\"\n\n## review_rules\nList every rule that applies, for example [\"R2\", \"R4\"]. If no rule applies, return an empty list. If you are unsure whether a rule applies, list it: a human review costs less than a wrong answer from an AI agent.\n\n## review_reason\n- If review_rules is empty, return \"\".\n- Otherwise write one short sentence per rule that names the concrete problem in this note, in the form \"R2: the monthly price is missing.\" Separate several rules with \"; \".\n\n# Language\nWrite all fields in English, also when the note is in German."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "925327d0-1d0e-4429-825b-d247d561b88d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        80,
+        208
+      ],
+      "id": "9ca963b0-2bc0-4683-b113-882ea3423fc2",
+      "name": "Anthropic Chat Model"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": { \"type\": \"string\" },\n    \"category\": {\n      \"type\": \"string\",\n      \"enum\": [\"People\", \"IT & Access\", \"Finance\", \"Operations\", \"Product\", \"\"]\n    },\n    \"summary\": { \"type\": \"string\" },\n    \"tags\": { \"type\": \"array\", \"items\": { \"type\": \"string\" }, \"maxItems\": 5 },\n    \"owner\": { \"type\": \"string\" },\n    \"confidentiality\": {\n      \"type\": \"string\",\n      \"enum\": [\"public\", \"internal\", \"restricted\"]\n    },\n    \"review_rules\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\", \"enum\": [\"R2\", \"R3\", \"R4\", \"R5\"] }\n    },\n    \"review_reason\": { \"type\": \"string\" }\n  },\n  \"required\": [\"title\", \"category\", \"summary\", \"tags\", \"owner\", \"confidentiality\", \"review_rules\", \"review_reason\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        384,
+        208
+      ],
+      "id": "00a511e8-c639-4c87-9bd1-bbed3b5a4ba8",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Data from the AI Agent and from the form\nconst ai = $json.output;\nconst form = $('On form submission').item.json;\n\n// R1: required fields must not be empty. The workflow checks this, not the AI.\nconst required = ['title', 'category', 'summary', 'owner', 'confidentiality'];\nconst missing = required.filter((field) => !String(ai[field] ?? '').trim());\n\nconst reasons = [];\nif (missing.length > 0) {\n  reasons.push(`R1: empty required field: ${missing.join(', ')}.`);\n}\nif (ai.review_reason) {\n  reasons.push(ai.review_reason);\n}\n\nconst needsReview = missing.length > 0 || (ai.review_rules ?? []).length > 0;\n\n// review_date: today plus 6 months, as YYYY-MM-DD\nconst reviewDate = new Date();\nreviewDate.setMonth(reviewDate.getMonth() + 6);\n\nreturn {\n  json: {\n    title: ai.title,\n    category: ai.category,\n    summary: ai.summary,\n    tags: (ai.tags ?? []).join(', '),\n    owner: ai.owner,\n    review_date: reviewDate.toISOString().slice(0, 10),\n    confidentiality: ai.confidentiality,\n    status: needsReview ? 'needs_review' : 'published',\n    review_reason: reasons.join('; '),\n    author: form.author,\n    department: form.department,\n    source_note: form.note,\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        0
+      ],
+      "id": "2617d075-b6be-4214-a404-e1d29f3948e8",
+      "name": "Build entry"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "NOnG0Mqefjq3wZbJ",
+          "mode": "list",
+          "cachedResultName": "knowledge_entries",
+          "cachedResultUrl": "/projects/JbUUR8J3zk75yarK/datatables/NOnG0Mqefjq3wZbJ"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "category": "={{ $json.category }}",
+            "summary": "={{ $json.summary }}",
+            "tags": "={{ $json.tags }}",
+            "owner": "={{ $json.owner }}",
+            "confidentiality": "={{ $json.confidentiality }}",
+            "review_date": "={{ $json.review_date }}",
+            "status": "={{ $json.status }}",
+            "review_reason": "={{ $json.review_reason }}",
+            "author": "={{ $json.author }}",
+            "department": "={{ $json.department }}",
+            "source_note": "={{ $json.source_note }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tags",
+              "displayName": "tags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_date",
+              "displayName": "review_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "confidentiality",
+              "displayName": "confidentiality",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_reason",
+              "displayName": "review_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "author",
+              "displayName": "author",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "source_note",
+              "displayName": "source_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        0
+      ],
+      "id": "6a4affbd-42bc-4df4-b2cd-d1362ff1d959",
+      "name": "Insert row"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Build entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build entry": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "46a23cca-96f8-4d03-924b-e3058ce6f4c0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a3f326762471ea7cf3619dd8346b3252b782091f6e8b5f66f0426bea55928659"
+  },
+  "nodeGroups": [],
+  "id": "IzpmjuwFjSyvPQEV",
+  "tags": []
+}

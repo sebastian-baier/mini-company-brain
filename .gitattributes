@@ -1,0 +1,14 @@
+# Normalize all text files to LF, on every platform.
+# Without this, Windows checkouts get CRLF and diffs or merges show whole-file changes.
+* text=auto eol=lf
+
+# Binary files: never touch line endings.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.aseprite binary

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "nordlicht-brain": {
+      "type": "http",
+      "url": "https://<your-instance>.app.n8n.cloud/mcp/<path-of-the-mcp-server-trigger>",
+      "headersHelper": "node scripts/mcp-auth-header.mjs"
+    }
+  }
+}
