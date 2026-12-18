@@ -68,7 +68,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// The tool call: action is \"search\" (search_knowledge) or \"get\" (get_entry)\nconst input = $('When Executed by Another Workflow').first().json;\nconst action = String(input.action ?? '').trim();\n\n// Governance, second line of defence: only published entries, never restricted ones.\n// The data table node filters the same way; this check still holds if someone changes that node.\nconst entries = $input.all()\n  .map((item) => item.json)\n  .filter((e) => e.id && e.status === 'published' && e.confidentiality !== 'restricted');\n\n// Only these fields leave n8n. author, department, source_note and review_reason stay internal.\nconst toResult = (e) => ({\n  id: e.id,\n  title: e.title,\n  category: e.category,\n  summary: e.summary,\n  tags: e.tags,\n  owner: e.owner,\n  review_date: e.review_date\n    ? DateTime.fromJSDate(new Date(e.review_date)).setZone('Europe/Berlin').toISODate()\n    : '',\n});\n\nif (action === 'get') {\n  const entry = entries.find((e) => Number(e.id) === Number(input.id));\n  return [{\n    json: entry\n      ? { found: true, entry: toResult(entry) }\n      : { found: false, message: `No published entry with id ${input.id}.` },\n  }];\n}\n\n// Search: match keywords against title, summary and tags\nconst stopWords = new Set([\n  'a', 'about', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'do', 'does', 'for', 'from',\n  'get', 'has', 'have', 'how', 'i', 'if', 'in', 'is', 'it', 'many', 'me', 'much', 'my', 'of', 'on',\n  'or', 'our', 'that', 'the', 'them', 'there', 'they', 'this', 'to', 'us', 'we', 'what', 'when',\n  'where', 'which', 'who', 'with', 'you', 'your',\n]);\nconst stem = (word) => (word.length > 4 && word.endsWith('s') ? word.slice(0, -1) : word);\nconst words = String(input.query ?? '')\n  .toLowerCase()\n  .split(/[^\\p{L}\\p{N}-]+/u)\n  .filter((word) => word && !stopWords.has(word))\n  .map(stem);\nconst category = String(input.category ?? '').trim().toLowerCase();\n\n// An entry must contain at least half of the keywords, so one common word is not enough.\nconst minHits = Math.ceil(words.length / 2);\n\nconst results = entries\n  .filter((e) => !category || String(e.category).toLowerCase() === category)\n  .map((e) => {\n    const text = `${e.title} ${e.summary} ${e.tags}`.toLowerCase();\n    return { e, hits: words.filter((word) => text.includes(word)).length };\n  })\n  .filter((r) => words.length > 0 && r.hits >= minHits)\n  .sort((a, b) => b.hits - a.hits)\n  .slice(0, 5)\n  .map((r) => toResult(r.e));\n\nreturn [{ json: { count: results.length, results } }];"
+        "jsCode": "// The tool call: action is \"search\" (search_knowledge) or \"get\" (get_entry)\nconst input = $('When Executed by Another Workflow').first().json;\nconst action = String(input.action ?? '').trim();\n\n// Governance, second line of defence: only published entries, never restricted ones.\n// The data table node filters the same way; this check still holds if someone changes that node.\nconst entries = $input.all()\n  .map((item) => item.json)\n  .filter((e) => e.id && e.status === 'published' && e.confidentiality !== 'restricted');\n\n// Only these fields leave n8n. author, department, source_note and review_reason stay internal.\nconst toResult = (e) => ({\n  id: e.id,\n  title: e.title,\n  category: e.category,\n  summary: e.summary,\n  tags: e.tags,\n  owner: e.owner,\n  review_date: e.review_date\n    ? DateTime.fromJSDate(new Date(e.review_date)).setZone('Europe/Berlin').toISODate()\n    : '',\n});\n\nif (action === 'get') {\n  const entry = entries.find((e) => Number(e.id) === Number(input.id));\n  return [{\n    json: entry\n      ? { found: true, entry: toResult(entry) }\n      : { found: false, message: `No published entry with id ${input.id}.` },\n  }];\n}\n\n// Search: match keywords against title, summary and tags\nconst stopWords = new Set([\n  'a', 'about', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'do', 'does', 'for', 'from',\n  'get', 'has', 'have', 'how', 'i', 'if', 'in', 'is', 'it', 'many', 'me', 'much', 'my', 'of', 'on',\n  'or', 'our', 'that', 'the', 'them', 'there', 'they', 'this', 'to', 'us', 'we', 'what', 'when',\n  'where', 'which', 'who', 'with', 'you', 'your',\n]);\nconst stem = (word) => (word.length > 4 && word.endsWith('s') ? word.slice(0, -1) : word);\nconst words = String(input.query ?? '')\n  .toLowerCase()\n  .split(/[^\\p{L}\\p{N}-]+/u)\n  .filter((word) => word && !stopWords.has(word))\n  .map(stem);\nconst category = String(input.category ?? '').trim().toLowerCase();\n\n// An entry must contain at least half of the keywords, so one common word is not enough.\nconst minHits = Math.ceil(words.length / 2);\n\nconst results = entries\n  .filter((e) => !category || String(e.category).toLowerCase() === category)\n  .map((e) => {\n    // Match keywords at the start of a word, so \"lease\" does not match \"release\"\n    const textWords = `${e.title} ${e.summary} ${e.tags}`.toLowerCase().split(/[^\\p{L}\\p{N}-]+/u);\n    return { e, hits: words.filter((word) => textWords.some((t) => t.startsWith(word))).length };\n  })\n  .filter((r) => words.length > 0 && r.hits >= minHits)\n  .sort((a, b) => b.hits - a.hits)\n  .slice(0, 5)\n  .map((r) => toResult(r.e));\n\nreturn [{ json: { count: results.length, results } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -88,8 +88,8 @@
       "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
       "typeVersion": 2.1,
       "position": [
-        -400,
-        -48
+        -352,
+        0
       ],
       "id": "4309fd91-47cf-4989-aa76-36f564b0b921",
       "name": "MCP Server Trigger"
@@ -161,8 +161,8 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        -400,
-        160
+        -368,
+        224
       ],
       "id": "7378c0fe-9d05-4a0d-9bc4-1a68e8ccfe74",
       "name": "search_knowledge"
@@ -229,8 +229,8 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        -304,
-        160
+        -208,
+        224
       ],
       "id": "34255bd5-2f9f-426e-bf49-2a2b11105c81",
       "name": "get_entry"
@@ -288,7 +288,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "2eaca510-829f-42ea-9d5b-d6baea3cb93b",
+  "versionId": "07190f06-f4a9-4304-ae68-2335e5ae7675",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "a3f326762471ea7cf3619dd8346b3252b782091f6e8b5f66f0426bea55928659"
