@@ -22,6 +22,7 @@ A small public portfolio project about internal context engineering: a "company 
    If a required field is missing or the note is ambiguous, status = needs_review, otherwise status = published. Store entries in an n8n Data Table (or a Google Sheet if Data Tables are not available).
 2. Workflow "serve": an MCP Server Trigger exposes two tools to AI agents: `search_knowledge(query, category optional)` and `get_entry(id)`. Only entries with status published and confidentiality other than restricted are returned. Claude Code connects to it as an MCP client.
 3. Seed data: 12 to 15 fictional notes for a fictional company "Nordlicht GmbH" (onboarding, vacation, IT access, expenses, remote work). Some notes are deliberately messy or incomplete to show the review path. No real company data.
+4. Workflow "chat" (added after the first release): an n8n Chat Trigger with an AI Agent that reads the knowledge base through the MCP Client Tool, connected to the serve workflow. People ask questions in n8n's built-in chat and get the same governed answers as Claude Code.
 
 ### Repository layout
 
@@ -64,6 +65,8 @@ Both workflows run, Claude Code answers three example questions through MCP (one
 ### Decisions
 
 Record decisions here, newest first, one line each with the date.
+
+- 2026-12-18: Add the workflow "chat", so n8n is both the MCP server and an MCP client. It uses n8n's built-in chat, not a custom UI, so the non-goals still hold. If the chat is made public, it needs Basic Auth, because every message costs API credits.
 
 - 2026-12-18: The working agreement in this file keeps only the project rules; personal working preferences live outside the repo.
 
